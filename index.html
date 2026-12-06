@@ -91,7 +91,7 @@
 <div class="main">
   <div id="list" class="screen active">
     <div class="metrics">
-      <div class="metric"><div class="metric-label">受注中</div><div class="metric-val" id="m-total">—</div></div>
+      <div class="metric"><div class="metric-label">受注</div><div class="metric-val" id="m-total">—</div></div>
       <div class="metric"><div class="metric-label">確認待ち</div><div class="metric-val" id="m-wait">—</div></div>
       <div class="metric"><div class="metric-label">制作中</div><div class="metric-val" id="m-making">—</div></div>
       <div class="metric"><div class="metric-label">発送済み</div><div class="metric-val" id="m-sent">—</div></div>
@@ -384,7 +384,7 @@ function renderList(){
 }
 
 function updateMetrics(list){
-  document.getElementById('m-total').textContent=list.filter(function(o){return o.status<5;}).length;
+  document.getElementById('m-total').textContent=list.filter(function(o){return o.status===0;}).length;
   document.getElementById('m-wait').textContent=list.filter(function(o){return o.status===1;}).length;
   document.getElementById('m-making').textContent=list.filter(function(o){return o.status===3;}).length;
   document.getElementById('m-sent').textContent=list.filter(function(o){return o.status===5;}).length;
