@@ -22,6 +22,9 @@
   .metric{background:white;border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center}
   .metric-label{font-size:10px;color:var(--stone);margin-bottom:6px;letter-spacing:.04em}
   .metric-val{font-family:'Shippori Mincho',serif;font-size:22px;color:var(--deep)}
+  .filter-row{display:flex;gap:8px;margin-bottom:14px}
+  .filter-btn{font-family:'Zen Kaku Gothic New',sans-serif;font-size:12px;padding:6px 14px;border-radius:16px;border:1px solid var(--border);background:white;color:var(--stone);cursor:pointer;letter-spacing:.04em;transition:all .15s}
+  .filter-btn.active{background:var(--deep);border-color:var(--deep);color:var(--gold-light)}
   .order-list{display:flex;flex-direction:column;gap:10px}
   .order-card{background:white;border:1px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
   .order-card:hover{border-color:var(--gold);box-shadow:0 2px 12px rgba(201,168,76,.12)}
@@ -93,6 +96,11 @@
       <div class="metric"><div class="metric-label">制作中</div><div class="metric-val" id="m-making">—</div></div>
       <div class="metric"><div class="metric-label">発送済み</div><div class="metric-val" id="m-sent">—</div></div>
     </div>
+    <div class="filter-row" id="filter-row">
+      <button class="filter-btn active" type="button" data-f="active" onclick="setFilter('active')">進行中</button>
+      <button class="filter-btn" type="button" data-f="sent" onclick="setFilter('sent')">発送済み</button>
+      <button class="filter-btn" type="button" data-f="all" onclick="setFilter('all')">すべて</button>
+    </div>
     <div class="order-list" id="order-list"><div class="loading">データを読み込み中...</div></div>
   </div>
   <div id="new" class="screen">
@@ -154,6 +162,7 @@ var newSets=[{outer:null,inner:null,asp:null}];
 var editSets=[];
 var supabaseClient=null;
 var orders=[];
+var listFilter='active';
 
 var DEFAULT_CONFIRM = 'いつもありがとうございます。\n農家生まれの Nan です。\n\nこのたびは「ヘリオジュエリードロップ」をお選びいただき、誠にありがとうございます。\n\nお客様のホロスコープに基づいてジュエリーをお仕立てするため、ご希望の種類についてご確認させてください。\n\nご注文：{qty}\n\nご不明な点がございましたら、お気軽にお申し付けください。\nどうぞよろしくお願いいたします。';
 var DEFAULT_SHIP = 'いつもありがとうございます。\n農家生まれの Nan です。\n\n{name} さまのヘリオジュエリードロップ（{jewel}）を本日発送いたしました。\n到着まで今しばらくお待ちください。\n\n引き続きどうぞよろしくお願いいたします。';
@@ -342,10 +351,28 @@ async function saveJewelEdit(id){
   }
 }
 
+function setFilter(f){
+  listFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(function(b){
+    b.classList.toggle('active',b.getAttribute('data-f')===f);
+  });
+  renderList();
+}
+
 function renderList(){
   var el=document.getElementById('order-list');
   if(!orders.length){el.innerHTML='<div class="empty">受注データがありません</div>';updateMetrics([]);return;}
-  el.innerHTML=orders.map(function(o){
+  updateMetrics(orders);
+  var shown=orders.filter(function(o){
+    if(listFilter==='active') return o.status<5;
+    if(listFilter==='sent') return o.status===5;
+    return true;
+  });
+  if(!shown.length){
+    el.innerHTML='<div class="empty">'+(listFilter==='sent'?'発送済みの受注はありません':'進行中の受注はありません')+'</div>';
+    return;
+  }
+  el.innerHTML=shown.map(function(o){
     var st=STATUS[o.status];
     var date=o.created_at?new Date(o.created_at).toLocaleDateString('ja-JP'):'';
     return '<div class="order-card" onclick="showDetail(\''+o.id+'\')">'+
@@ -354,7 +381,6 @@ function renderList(){
       '<div class="order-bottom"><span class="jewel-tag '+(o.jewel?'set':'')+'">'+( o.jewel||'種類未確定')+'</span>'+
       '<span class="order-meta">'+(o.email||'')+'</span></div></div>';
   }).join('');
-  updateMetrics(orders);
 }
 
 function updateMetrics(list){
